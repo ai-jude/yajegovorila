@@ -3,8 +3,13 @@
 use crate::error::{Error, Result};
 use std::io::Read;
 use std::path::Path;
+use std::sync::Mutex;
 
 pub const MODELS_BASE_URL: &str = "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/";
+
+/// Serializes downloads across concurrent tests so they don't race on the same
+/// cache file.
+static DOWNLOAD_LOCK: Mutex<()> = Mutex::new(());
 
 /// Read a model file from `dir`, transparently gunzipping if needed (gzip magic 1f 8b).
 pub fn read_model_file(dir: &Path, file: &str) -> Result<Vec<u8>> {
@@ -17,14 +22,17 @@ pub fn read_model_file(dir: &Path, file: &str) -> Result<Vec<u8>> {
 pub fn ensure_model(dir: &Path, file: &str) -> Result<Vec<u8>> {
     let path = dir.join(file);
     if !path.exists() {
-        std::fs::create_dir_all(dir)?;
-        let url = format!("{MODELS_BASE_URL}{file}");
-        let resp = ureq::get(&url)
-            .call()
-            .map_err(|e| Error::Model(format!("download {file}: {e}")))?;
-        let mut bytes = Vec::new();
-        resp.into_reader().read_to_end(&mut bytes)?;
-        std::fs::write(&path, &bytes)?;
+        let _guard = DOWNLOAD_LOCK.lock().unwrap();
+        if !path.exists() {
+            std::fs::create_dir_all(dir)?;
+            let url = format!("{MODELS_BASE_URL}{file}");
+            let resp = ureq::get(&url)
+                .call()
+                .map_err(|e| Error::Model(format!("download {file}: {e}")))?;
+            let mut bytes = Vec::new();
+            resp.into_reader().read_to_end(&mut bytes)?;
+            std::fs::write(&path, &bytes)?;
+        }
     }
     read_model_file(dir, file)
 }

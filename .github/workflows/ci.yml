@@ -45,4 +45,6 @@ jobs:
           Get-ChildItem native/
 
       - run: cargo test --features native
+        env:
+          TRANSCRIBER_MODELS_DIR: models_cache
       - run: cargo build --release --features native
