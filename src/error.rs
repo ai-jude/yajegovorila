@@ -19,6 +19,9 @@ pub enum Error {
 
     #[error("state error: {0}")]
     State(#[from] rusqlite::Error),
+
+    #[error("walkdir error: {0}")]
+    Walkdir(#[from] walkdir::Error),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

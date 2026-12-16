@@ -67,7 +67,8 @@ impl Orchestrator {
 
     pub fn run(&mut self) -> Result<Stats> {
         let mut stats = Stats::default();
-        for dir in &self.opts.input_dirs {
+        let dirs: Vec<PathBuf> = self.opts.input_dirs.clone();
+        for dir in &dirs {
             self.scan_dir(dir, &mut stats)?;
         }
         Ok(stats)
