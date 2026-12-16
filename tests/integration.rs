@@ -19,7 +19,8 @@ fn models_dir() -> Option<PathBuf> {
 
 #[test]
 fn ffi_reports_library_version() {
-    let v = transcriber_core::ffi::tinyasr_version();
+    // Raw FFI symbol is unsafe to call; verifying it returns > 0 proves linkage.
+    let v = unsafe { transcriber_core::ffi::tinyasr_version() };
     assert!(v > 0, "tinyasr_version() returned 0 — native linkage is broken");
 }
 
