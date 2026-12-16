@@ -1,0 +1,8 @@
+/target
+/native/libtinyasr.a
+/native/tinyasr.lib
+/models_cache
+/tinyasr-src
+/*.txt
+/*.sqlite*
+/testdata/out

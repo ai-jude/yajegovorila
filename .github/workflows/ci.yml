@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # Быстрая проверка чистой логики (без tinyasr) на Linux.
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test
+      - run: cargo clippy --all-targets -- -D warnings
+      - name: FFI bindings cross-check
+        run: python scripts/check_ffi.py
+
+  # Полная сборка с tinyasr на Windows (этап 1 — целевая платформа).
+  native-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Clone tinyasr (sparse, без ~2 ГБ моделей)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git
+          cd tinyasr
+          git sparse-checkout set src include Cargo.toml LICENSE
+
+      - name: Build tinyasr static library
+        working-directory: tinyasr
+        run: cargo build --release --features c-api
+
+      - name: Copy static library into native/
+        shell: pwsh
+        run: |
+          $lib = Get-ChildItem -Path tinyasr/target/release -Recurse -Include 'libtinyasr.a','tinyasr.lib' |
+                 Where-Object { $_.Name -match 'tinyasr' } | Select-Object -First 1
+          if (-not $lib) { throw "tinyasr static library not found" }
+          Copy-Item $lib.FullName -Destination native/ -Force
+          Get-ChildItem native/
+
+      - run: cargo test --features native
+      - run: cargo build --release --features native
