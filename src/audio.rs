@@ -103,7 +103,7 @@ pub fn decode_file(path: &Path) -> Result<Vec<f32>> {
         let channels = decoded.spec().channels.count();
         let mut sample_buf =
             symphonia::core::audio::SampleBuffer::<f32>::new(decoded.capacity() as u64, *decoded.spec());
-        sample_buf.copy_interleaved_ref(&decoded);
+        sample_buf.copy_interleaved_ref(decoded);
         let interleaved: &[f32] = sample_buf.samples();
 
         let frames = interleaved.len() / channels.max(1);

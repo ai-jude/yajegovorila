@@ -29,7 +29,7 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git
           cd tinyasr
-          git sparse-checkout set src include Cargo.toml LICENSE
+          git sparse-checkout set src include
 
       - name: Build tinyasr static library
         working-directory: tinyasr
