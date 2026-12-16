@@ -44,7 +44,7 @@ jobs:
           Copy-Item $lib.FullName -Destination native/ -Force
           Get-ChildItem native/
 
-      - run: cargo test --features native
+      - run: cargo test --features native -- --nocapture
         env:
           TRANSCRIBER_MODELS_DIR: models_cache
       - run: cargo build --release --features native
