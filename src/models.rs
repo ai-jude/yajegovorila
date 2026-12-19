@@ -43,6 +43,37 @@ pub fn builtin_manifest() -> Manifest {
     Manifest::parse(json).expect("builtin manifest must be valid JSON")
 }
 
+/// SHA-256 of the gzipped model files as served from the tinyasr repo.
+/// `scripts/gen_checksums.py` regenerates this. Verification is optional: files
+/// not listed here (e.g. on-demand languages) are still usable, they just aren't
+/// integrity-checked yet.
+pub const CHECKSUMS: &[(&str, &str)] = &[
+    (
+        "en-ru-uk.tzf.gz",
+        "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+    ),
+    (
+        "silero_vad.onnx.gz",
+        "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+    ),
+    (
+        "tinylid.bin.gz",
+        "3c5a84e8ef21c8245f07a9fe1f3ea2c0bf1366b2a2db7ecc26668d491ecf8e79",
+    ),
+    (
+        "tinypar.tpar.gz",
+        "e8b35212b43fd673de7fd86ced813fe44a2b126132a52b1c394d227e04917f4c",
+    ),
+];
+
+/// The expected SHA-256 for a model file, if one is known.
+pub fn checksum_for(file: &str) -> Option<&'static str> {
+    CHECKSUMS
+        .iter()
+        .find(|(f, _)| *f == file)
+        .map(|(_, c)| *c)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -64,8 +95,6 @@ mod tests {
 
     #[test]
     fn routes_english_to_first_listed_model() {
-        // First-match (alphabetical order in the manifest). A later stage will
-        // prefer a model that is already downloaded / higher quality.
         assert_eq!(builtin_manifest().model_for("en"), Some("en-es-it-pt.tzf.gz"));
     }
 
@@ -79,5 +108,25 @@ mod tests {
         assert_eq!(TINYLID_FILE, "tinylid.bin.gz");
         assert_eq!(VAD_FILE, "silero_vad.onnx.gz");
         assert_eq!(PARA_FILE, "tinypar.tpar.gz");
+    }
+
+    #[test]
+    fn checksums_cover_core_files() {
+        assert_eq!(
+            checksum_for("en-ru-uk.tzf.gz"),
+            Some("5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53")
+        );
+        // Not yet checksummed (on-demand languages) -> None.
+        assert_eq!(checksum_for("fr-de.tzf.gz"), None);
+        assert_eq!(checksum_for("unknown.tzf.gz"), None);
+    }
+
+    #[test]
+    fn all_checksums_are_64_hex() {
+        assert!(!CHECKSUMS.is_empty());
+        for (file, c) in CHECKSUMS {
+            assert_eq!(c.len(), 64, "{file} checksum length");
+            assert!(c.chars().all(|ch| ch.is_ascii_hexdigit()), "{file} checksum not hex");
+        }
     }
 }
