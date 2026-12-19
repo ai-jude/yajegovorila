@@ -1,0 +1,12 @@
+[package]
+name = "transcriber-jni"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "transcriber_jni"
+crate-type = ["cdylib"]
+
+[dependencies]
+transcriber-core = { path = "..", features = ["native"] }
+jni = "0.21"

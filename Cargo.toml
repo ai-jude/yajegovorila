@@ -1,3 +1,7 @@
+[workspace]
+members = [".", "jni"]
+resolver = "2"
+
 [package]
 name = "transcriber-core"
 version = "0.1.0"

@@ -12,8 +12,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test
-      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test -p transcriber-core
+      - run: cargo clippy -p transcriber-core --all-targets -- -D warnings
       - name: FFI bindings cross-check
         run: python scripts/check_ffi.py
 
@@ -45,7 +45,8 @@ jobs:
           Copy-Item $lib.FullName -Destination native/ -Force
           Get-ChildItem native/
 
-      - run: cargo test --features native -- --nocapture
+      - run: cargo test -p transcriber-core --features native -- --nocapture
         env:
           TRANSCRIBER_MODELS_DIR: models_cache
-      - run: cargo build --release --features native
+      - run: cargo build -p transcriber-core --release --features native
+      - run: cargo build -p transcriber-jni --release
