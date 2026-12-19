@@ -2,7 +2,7 @@
 # Требования: git, cargo (Rust), сеть.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$tmp = Join-Path $root "tinyasr-src"
+$tmp = Join-Path $env:TEMP "tinyasr-src"
 
 if (-not (Test-Path (Join-Path $tmp "Cargo.toml"))) {
     Write-Host "Cloning tinyasr (sparse, pinned)..."

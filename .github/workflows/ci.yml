@@ -25,21 +25,21 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
-      - name: Clone tinyasr (sparse, pinned to fe093cb214)
+      - name: Clone tinyasr (sparse, pinned, outside workspace)
         run: |
-          git clone --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git
-          cd tinyasr
+          git clone --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git "${{ runner.temp }}/tinyasr"
+          cd "${{ runner.temp }}/tinyasr"
           git checkout fe093cb214523821999dc66caca0a5ba0d87c07e
           git sparse-checkout set src include
 
       - name: Build tinyasr static library
-        working-directory: tinyasr
+        working-directory: ${{ runner.temp }}/tinyasr
         run: cargo build --release --features c-api
 
       - name: Copy static library into native/
         shell: pwsh
         run: |
-          $lib = Get-ChildItem -Path tinyasr/target/release -Recurse -Include 'libtinyasr.a','tinyasr.lib' |
+          $lib = Get-ChildItem -Path "${{ runner.temp }}/tinyasr/target/release" -Recurse -Include 'libtinyasr.a','tinyasr.lib' |
                  Where-Object { $_.Name -match 'tinyasr' } | Select-Object -First 1
           if (-not $lib) { throw "tinyasr static library not found" }
           Copy-Item $lib.FullName -Destination native/ -Force
