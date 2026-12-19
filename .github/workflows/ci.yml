@@ -16,6 +16,8 @@ jobs:
       - run: cargo clippy -p transcriber-core --all-targets -- -D warnings
       - name: FFI bindings cross-check
         run: python scripts/check_ffi.py
+      - name: Data-leak guardrail
+        run: python scripts/check_network.py
 
   # Полная сборка с tinyasr на Windows (этап 1 — целевая платформа).
   native-windows:
