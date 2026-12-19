@@ -50,3 +50,31 @@ jobs:
           TRANSCRIBER_MODELS_DIR: models_cache
       - run: cargo build -p transcriber-core --release --features native
       - run: cargo build -p transcriber-jni --release
+
+  # Кросс-компиляция JNI-библиотеки под Android (arm64).
+  android-arm64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26d
+          add-to-path: false
+      - name: Add NDK toolchain to PATH
+        run: echo "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+      - name: Build tinyasr for Android
+        run: |
+          git clone --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git "${{ runner.temp }}/tinyasr"
+          cd "${{ runner.temp }}/tinyasr"
+          git checkout fe093cb214523821999dc66caca0a5ba0d87c07e
+          git sparse-checkout set src include
+          cargo build --target aarch64-linux-android --release --features c-api
+      - name: Copy Android static library
+        run: |
+          mkdir -p native/android-arm64
+          cp "${{ runner.temp }}/tinyasr/target/aarch64-linux-android/release/libtinyasr.a" native/android-arm64/
+      - name: Build JNI for Android
+        run: cargo build -p transcriber-jni --target aarch64-linux-android --release
