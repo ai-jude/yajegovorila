@@ -9,7 +9,7 @@ import sys
 import time
 import urllib.request
 
-BASE = "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/"
+BASE = "https://raw.githubusercontent.com/dkaraush/tinyasr/fe093cb214523821999dc66caca0a5ba0d87c07e/models/"
 FILES = [
     "en-ru-uk.tzf.gz",
     "silero_vad.onnx.gz",

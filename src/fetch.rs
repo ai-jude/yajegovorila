@@ -6,7 +6,8 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::Mutex;
 
-pub const MODELS_BASE_URL: &str = "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/";
+pub const MODELS_BASE_URL: &str =
+    "https://raw.githubusercontent.com/dkaraush/tinyasr/fe093cb214523821999dc66caca0a5ba0d87c07e/models/";
 
 /// Serializes downloads across concurrent tests so they don't race on the same
 /// cache file.

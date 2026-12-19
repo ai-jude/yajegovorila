@@ -5,9 +5,10 @@ $root = Split-Path -Parent $PSScriptRoot
 $tmp = Join-Path $root "tinyasr-src"
 
 if (-not (Test-Path (Join-Path $tmp "Cargo.toml"))) {
-    Write-Host "Cloning tinyasr (sparse, без ~2 ГБ моделей)..."
-    git clone --depth 1 --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git $tmp
-    git -C $tmp sparse-checkout set src include Cargo.toml LICENSE
+    Write-Host "Cloning tinyasr (sparse, pinned)..."
+    git clone --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git $tmp
+    git -C $tmp checkout fe093cb214523821999dc66caca0a5ba0d87c07e
+    git -C $tmp sparse-checkout set src include
 }
 
 Write-Host "Building tinyasr..."

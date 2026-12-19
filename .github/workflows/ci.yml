@@ -25,10 +25,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
-      - name: Clone tinyasr (sparse, без ~2 ГБ моделей)
+      - name: Clone tinyasr (sparse, pinned to fe093cb214)
         run: |
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git
+          git clone --filter=blob:none --sparse https://github.com/dkaraush/tinyasr.git
           cd tinyasr
+          git checkout fe093cb214523821999dc66caca0a5ba0d87c07e
           git sparse-checkout set src include
 
       - name: Build tinyasr static library

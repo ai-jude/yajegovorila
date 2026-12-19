@@ -7,7 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $cache = Join-Path $root "models_cache"
 New-Item -ItemType Directory -Force -Path $cache | Out-Null
 
-$base = "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/"
+$base = "https://raw.githubusercontent.com/dkaraush/tinyasr/fe093cb214523821999dc66caca0a5ba0d87c07e/models/"
 $always = @("silero_vad.onnx.gz", "tinylid.bin.gz", "tinypar.tpar.gz")
 
 $manifest = Get-Content (Join-Path $root "models\manifest.json") -Raw | ConvertFrom-Json
