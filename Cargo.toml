@@ -1,5 +1,6 @@
 [workspace]
 members = [".", "jni"]
+exclude = ["tinyasr", "tinyasr-src"]
 resolver = "2"
 
 [package]
