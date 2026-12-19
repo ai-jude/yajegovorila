@@ -80,3 +80,8 @@ jobs:
           cp "${{ runner.temp }}/tinyasr/target/aarch64-linux-android/release/libtinyasr.a" native/android-arm64/
       - name: Build JNI for Android
         run: cargo build -p transcriber-jni --target aarch64-linux-android --release
+      - name: Upload JNI library (.so)
+        uses: actions/upload-artifact@v4
+        with:
+          name: transcriber-jni-arm64
+          path: target/aarch64-linux-android/release/libtranscriber_jni.so
