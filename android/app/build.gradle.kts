@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "ai.jude.yajegovorila"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "ai.jude.yajegovorila"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
     }
