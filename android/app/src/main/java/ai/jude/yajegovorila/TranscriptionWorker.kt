@@ -1,7 +1,11 @@
 package ai.jude.yajegovorila
 
+import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.Worker
@@ -11,48 +15,102 @@ import java.io.File
 /**
  * Рекурсивно обходит выбранную папку (SAF), копирует каждый аудиофайл во
  * временный файл (нативный слой работает с путями ФС), расшифровывает и пишет
- * `.txt` в `filesDir/transcripts/`. Результат виден в logcat по тегу TAG.
+ * `.txt` в «Загрузки/Yajegovorila» (видно в Проводнике) + приватную копию.
+ * Полный отчёт кладётся в filesDir/status.txt и показывается в UI.
  */
 class TranscriptionWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
 
     override fun doWork(): Result {
-        val folder = inputData.getString(KEY_FOLDER)?.let(Uri::parse) ?: return Result.failure()
-        val modelsDir = inputData.getString(KEY_MODELS) ?: return Result.failure()
+        val log = StringBuilder()
+        val folder = inputData.getString(KEY_FOLDER)?.let(Uri::parse)
+        val modelsDir = inputData.getString(KEY_MODELS)
 
-        val root = DocumentFile.fromTreeUri(applicationContext, folder) ?: return Result.failure()
+        if (folder == null || modelsDir == null) {
+            writeStatus("Ошибка: не задана папка или каталог моделей.")
+            return Result.success()
+        }
+
+        val root = DocumentFile.fromTreeUri(applicationContext, folder)
+        if (root == null) {
+            writeStatus("Ошибка: не удалось открыть папку. Выберите папку ещё раз.")
+            return Result.success()
+        }
+
         val audio = mutableListOf<DocumentFile>()
         collectAudio(root, audio)
-        Log.d(TAG, "Найдено аудиофайлов: ${audio.size}")
+        log.appendLine("Найдено аудиофайлов: ${audio.size}")
 
-        val outDir = File(applicationContext.filesDir, "transcripts").apply { mkdirs() }
         var done = 0
-
         for (f in audio) {
             val name = f.name ?: continue
             val temp = File(applicationContext.cacheDir, name)
             try {
-                applicationContext.contentResolver.openInputStream(f.uri)?.use { input ->
-                    temp.outputStream().use { input.copyTo(it) }
-                } ?: continue
+                val input = applicationContext.contentResolver.openInputStream(f.uri)
+                if (input == null) {
+                    log.appendLine("[SKIP] $name — не удалось прочитать файл")
+                    continue
+                }
+                input.use { inputStream ->
+                    temp.outputStream().use { out -> inputStream.copyTo(out) }
+                }
 
                 val text = NativeBridge.transcribe(modelsDir, temp.absolutePath) ?: ""
                 if (text.isNotBlank()) {
-                    val base = name.substringBeforeLast('.')
-                    File(outDir, "$base.txt").writeText(text)
+                    saveTranscript(name, text)
                     done++
-                    Log.d(TAG, "OK  [$name] -> ${text.take(160)}")
+                    log.appendLine("[OK] $name")
+                    log.appendLine(text.take(400))
+                    log.appendLine()
                 } else {
-                    Log.d(TAG, "SKIP [$name] (нет голоса / не удалось распознать)")
+                    log.appendLine("[SKIP] $name — пустой результат (нет голоса / не распознано)")
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "ERR [$name]: ${e.message}")
+            } catch (e: Throwable) {
+                log.appendLine("[ERR] $name — ${e.message}")
             } finally {
                 temp.delete()
             }
         }
 
-        Log.d(TAG, "Готово: расшифровано $done из ${audio.size}. Файлы в $outDir")
+        log.appendLine()
+        log.appendLine("Готово: расшифровано $done из ${audio.size}.")
+
+        val modelFiles = File(modelsDir).listFiles()
+        log.appendLine("Моделей в кэше: ${modelFiles?.size ?: 0}.")
+
+        if (audio.isNotEmpty() && done == 0 && (modelFiles == null || modelFiles.isEmpty())) {
+            log.appendLine()
+            log.appendLine("Похоже, модели не скачались. Нужен интернет при первом запуске (~40 МБ).")
+        } else if (done > 0) {
+            log.appendLine("Тексты сохранены в «Загрузки/Yajegovorila».")
+        }
+
+        writeStatus(log.toString())
         return Result.success()
+    }
+
+    private fun writeStatus(text: String) {
+        File(applicationContext.filesDir, "status.txt").writeText(text)
+    }
+
+    private fun saveTranscript(name: String, text: String) {
+        val base = name.substringBeforeLast('.')
+
+        // Приватная копия (на всякий случай).
+        val privateDir = File(applicationContext.filesDir, "transcripts").apply { mkdirs() }
+        File(privateDir, "$base.txt").writeText(text)
+
+        // Публичная копия в «Загрузки/Yajegovorila» (видна в Проводнике) на Android 10+.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, "$base.txt")
+                put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Yajegovorila")
+            }
+            val uri = applicationContext.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            uri?.let {
+                applicationContext.contentResolver.openOutputStream(it)?.use { os -> os.write(text.toByteArray()) }
+            }
+        }
     }
 
     private fun collectAudio(dir: DocumentFile, out: MutableList<DocumentFile>) {

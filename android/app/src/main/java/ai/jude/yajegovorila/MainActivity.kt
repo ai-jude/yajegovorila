@@ -1,5 +1,6 @@
 package ai.jude.yajegovorila
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -17,6 +18,7 @@ class MainActivity : AppCompatActivity() {
 
     private var folderUri: Uri? = null
     private lateinit var statusText: TextView
+    private lateinit var resultsText: TextView
 
     private val pickFolder =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -26,6 +28,7 @@ class MainActivity : AppCompatActivity() {
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 )
                 folderUri = uri
+                prefs().edit().putString(PREF_FOLDER, uri.toString()).apply()
                 statusText.text = "Папка: ${uri.lastPathSegment}"
             }
         }
@@ -35,8 +38,23 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         statusText = findViewById(R.id.status_text)
+        resultsText = findViewById(R.id.results_text)
         findViewById<Button>(R.id.pick_folder).setOnClickListener { pickFolder.launch(null) }
         findViewById<Button>(R.id.transcribe).setOnClickListener { start() }
+        findViewById<Button>(R.id.refresh).setOnClickListener { refreshResults() }
+
+        // Восстановить выбранную папку после перезапуска.
+        prefs().getString(PREF_FOLDER, null)?.let { saved ->
+            folderUri = Uri.parse(saved)
+            statusText.text = "Папка: ${folderUri?.lastPathSegment}"
+        }
+
+        refreshResults()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshResults()
     }
 
     private fun start() {
@@ -57,5 +75,19 @@ class MainActivity : AppCompatActivity() {
         WorkManager.getInstance(this).enqueue(request)
 
         statusText.text = "Расшифровка запущена…"
+        resultsText.text = "Выполняется…"
+    }
+
+    private fun refreshResults() {
+        val f = File(filesDir, "status.txt")
+        if (f.exists()) {
+            resultsText.text = f.readText()
+        }
+    }
+
+    private fun prefs() = getSharedPreferences("app", Context.MODE_PRIVATE)
+
+    companion object {
+        private const val PREF_FOLDER = "folder_uri"
     }
 }
