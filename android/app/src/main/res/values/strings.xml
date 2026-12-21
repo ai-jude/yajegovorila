@@ -1,7 +1,9 @@
 <resources>
     <string name="app_name">Яжеговорила</string>
     <string name="pick_folder">Выбрать папку</string>
+    <string name="cancel_folder">Отменить выбор</string>
     <string name="transcribe">Расшифровать</string>
+    <string name="open_transcripts">Расшифрованные записи</string>
     <string name="status_idle">Папка не выбрана</string>
     <string name="refresh">Обновить результат</string>
     <string name="results_hint">Результат появится здесь. После расшифровки нажмите «Обновить результат».</string>
